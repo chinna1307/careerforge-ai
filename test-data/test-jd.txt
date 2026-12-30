@@ -1,0 +1,31 @@
+JOB DESCRIPTION
+
+Job Title: Java Backend Developer
+
+Experience: 2 years
+
+Mandatory Skills:
+Java
+Spring Boot
+REST APIs
+PostgreSQL
+Git
+
+Preferred Skills:
+Docker
+AWS
+Redis
+
+Responsibilities:
+Develop backend applications using Java and Spring Boot.
+Build REST APIs.
+Work with PostgreSQL databases.
+Use Git for version control.
+
+Education:
+B.Tech in Computer Science or related field.
+
+Tools:
+Git
+Docker
+Postman

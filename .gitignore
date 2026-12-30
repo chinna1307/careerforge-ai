@@ -1,0 +1,30 @@
+# Environment & secrets (NEVER commit real keys)
+.env
+.env.*
+!.env.example
+
+# Build artifacts
+target/
+*.jar
+*.war
+*.ear
+*.original
+
+# Logs
+*.log
+logs/
+
+# Real personal resumes (keep only synthetic .txt fixtures)
+test-data/*.pdf
+test-data/*.docx
+test-data/*.doc
+
+# IDE & OS files
+.idea/
+*.iml
+.vscode/
+.settings/
+.project
+.classpath
+.DS_Store
+Thumbs.db

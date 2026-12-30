@@ -1,0 +1,32 @@
+services:
+  - type: web
+    name: careerforge-ai
+    runtime: docker
+    plan: free
+    healthCheckPath: /actuator/health
+    autoDeploy: true
+    envVars:
+      - key: PORT
+        value: "8080"
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GROQ_MODEL
+        value: openai/gpt-oss-120b
+      - key: OPENROUTER_API_KEY
+        sync: false
+      - key: OPENROUTER_MODEL
+        value: openrouter/free
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: TELEGRAM_ENABLED
+        value: "true"
+      - key: TELEGRAM_POLLING_ENABLED
+        value: "false"
+      - key: TELEGRAM_WEBHOOK_SECRET
+        sync: false
+      - key: LAZY_INIT
+        value: "false"
+      - key: TOMCAT_MAX_THREADS
+        value: "20"
+      - key: JAVA_TOOL_OPTIONS
+        value: "-XX:MaxRAMPercentage=65 -XX:+UseSerialGC -Xss512k -XX:ReservedCodeCacheSize=48m -Djava.security.egd=file:/dev/./urandom"

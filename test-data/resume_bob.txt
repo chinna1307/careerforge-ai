@@ -1,0 +1,7 @@
+Bob Miller
+DevOps Specialist
+Experience: 4 years
+Skills: AWS, Docker, Python
+Responsibilities:
+- Build CI/CD pipelines
+Tools: Git

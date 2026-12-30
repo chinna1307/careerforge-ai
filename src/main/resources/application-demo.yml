@@ -1,0 +1,9 @@
+careerforge:
+  demo:
+    enabled: true
+  google-chat:
+    verify-requests: false
+
+logging:
+  level:
+    com.careerforge: DEBUG

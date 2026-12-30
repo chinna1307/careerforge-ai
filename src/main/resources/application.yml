@@ -1,0 +1,96 @@
+spring:
+  application:
+    name: careerforge-ai
+
+  # ===== Spring AI — OpenAI-Compatible (Groq as primary provider) =====
+  ai:
+    openai:
+      # Points to Groq's OpenAI-compatible endpoint
+      api-key: ${GROQ_API_KEY:GROQ_KEY_NOT_SET}
+      base-url: https://api.groq.com/openai
+      chat:
+        options:
+          model: ${GROQ_MODEL:openai/gpt-oss-120b}
+          temperature: 0.1
+    retry:
+      max-attempts: 1
+      on-client-errors: false
+
+  main:
+    lazy-initialization: ${LAZY_INIT:false}
+  jmx:
+    enabled: false
+
+  servlet:
+    multipart:
+      enabled: true
+      max-file-size: 10MB
+      max-request-size: 50MB
+
+server:
+  port: ${PORT:8080}
+  tomcat:
+    threads:
+      max: ${TOMCAT_MAX_THREADS:20}
+      min-spare: 2
+  error:
+    include-stacktrace: never
+    include-message: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: when-authorized
+
+logging:
+  level:
+    com.careerforge: INFO
+    org.springframework.ai: WARN
+    org.springframework.web: WARN
+
+# ===== ATS Scoring & Telegram Configuration =====
+app:
+  telegram:
+    bot-token: ${TELEGRAM_BOT_TOKEN:}
+    enabled: ${TELEGRAM_ENABLED:true}
+    polling-enabled: ${TELEGRAM_POLLING_ENABLED:true}
+    webhook-secret: ${TELEGRAM_WEBHOOK_SECRET:}
+  scoring:
+    technical-skills: 25
+    responsibilities: 20
+    relevant-experience: 15
+    years-experience: 10
+    domain-experience: 10
+    education: 5
+    certifications: 5
+    tools: 5
+    seniority: 5
+
+# ===== CareerForge Custom Configuration =====
+careerforge:
+  # Deterministic scoring weights (must sum to 1.0)
+  scoring:
+    technical-skills-weight: 0.30
+    project-evidence-weight: 0.20
+    experience-alignment-weight: 0.15
+    role-alignment-weight: 0.15
+    resume-quality-weight: 0.10
+    education-weight: 0.10
+
+  # Interview config
+  interview:
+    max-questions: 6
+
+  # File upload limits
+  upload:
+    max-size-bytes: 10485760
+
+  # OpenRouter fallback provider
+  openrouter:
+    api-key: ${OPENROUTER_API_KEY:OPENROUTER_KEY_NOT_SET}
+    base-url: https://openrouter.ai/api/v1
+    model: ${OPENROUTER_MODEL:openrouter/free}

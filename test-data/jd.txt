@@ -1,0 +1,10 @@
+Senior DevOps Engineer
+Requirements: 6+ years experience in infrastructure and DevOps.
+Mandatory: AWS, Kubernetes, Terraform
+Preferred: Prometheus, ArgoCD
+Responsibilities:
+- Build CI/CD pipelines
+- Manage Kubernetes clusters
+- Automate cloud infrastructure using Terraform
+Domain: FinTech
+Tools: GitHub Actions, Git

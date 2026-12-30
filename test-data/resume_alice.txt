@@ -1,0 +1,9 @@
+Alice Walker
+Senior Cloud Engineer
+Experience: 7 years
+Skills: AWS, K8s, Terraform, Prometheus
+Responsibilities:
+- Build CI/CD pipelines
+- Manage Kubernetes clusters
+Tools: GitHub Actions
+Domain: FinTech
