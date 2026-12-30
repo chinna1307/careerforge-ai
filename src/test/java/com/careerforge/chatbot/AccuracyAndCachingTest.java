@@ -200,4 +200,36 @@ class AccuracyAndCachingTest {
         String reply = coordinator.handleTextMessage("combined-1", msg);
         assertTrue(reply.contains("DETAILED ATS REPORT"));
     }
+
+    @Test
+    void resumeEnrichmentRecoversExplicitYearsAndBulletResponsibilities() {
+        ResumeAnalysisResult raw = new ResumeAnalysisResult(
+                "Test Candidate", null, null, null, null,
+                List.of("B.Tech Computer Science"), List.of(), List.of(),
+                List.of("Java", "Spring Boot", "PostgreSQL"),
+                List.of(), List.of(), List.of(), List.of(), List.of(),
+                List.of(), List.of(), 0
+        );
+        String text = """
+                Test Candidate
+                Java Backend Engineer with 3 years experience.
+                Skills: Java, Spring Boot, PostgreSQL
+                Responsibilities:
+                - Built REST APIs with Spring Boot and PostgreSQL
+                """;
+        ResumeAnalysisResult enriched = invokeEnrich(raw, text);
+        assertEquals(3, enriched.estimatedYearsOfExperience());
+        assertEquals(1, enriched.experience().size());
+        assertTrue(enriched.experience().get(0).responsibilities().get(0).contains("Spring Boot"));
+    }
+
+    private ResumeAnalysisResult invokeEnrich(ResumeAnalysisResult r, String text) {
+        try {
+            var m = ResumeAnalysisService.class.getDeclaredMethod("enrichFromExplicitText", ResumeAnalysisResult.class, String.class);
+            m.setAccessible(true);
+            return (ResumeAnalysisResult) m.invoke(null, r, text);
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
+    }
 }

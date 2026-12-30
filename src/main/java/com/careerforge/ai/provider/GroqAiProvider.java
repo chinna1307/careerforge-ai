@@ -3,6 +3,7 @@ package com.careerforge.ai.provider;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.openai.OpenAiChatOptions;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -27,6 +28,9 @@ public class GroqAiProvider implements AiProvider {
 
     @Value("${spring.ai.openai.chat.options.model:openai/gpt-oss-120b}")
     private String model;
+
+    @Value("${careerforge.groq.reasoning-effort:${GROQ_REASONING_EFFORT:low}}")
+    private String reasoningEffort;
 
     public GroqAiProvider(ChatClient.Builder chatClientBuilder) {
         this.chatClient = chatClientBuilder.build();
@@ -57,11 +61,17 @@ public class GroqAiProvider implements AiProvider {
         }
         try {
             log.debug("[Groq] Sending prompt ({} chars) to model {}", prompt.length(), model);
-            String response = chatClient
-                    .prompt()
-                    .user(prompt)
-                    .call()
-                    .content();
+            var spec = chatClient.prompt().user(prompt);
+            // GPT-OSS reasoning models default to medium effort; "low" dramatically cuts latency for JSON extraction
+            if (model != null && model.startsWith("openai/gpt-oss")
+                    && reasoningEffort != null && !reasoningEffort.isBlank()) {
+                spec = spec.options(OpenAiChatOptions.builder()
+                        .model(model)
+                        .temperature(0.1)
+                        .reasoningEffort(reasoningEffort.trim())
+                        .build());
+            }
+            String response = spec.call().content();
             String cleaned = stripThinkingTags(response);
             log.debug("[Groq] Response ({} chars)", cleaned != null ? cleaned.length() : 0);
             return cleaned;

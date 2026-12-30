@@ -46,23 +46,37 @@ public class JobAnalysisService {
 
         try {
             String response = aiProvider.generate(prompt);
-            return parseResponse(response, jobTitle, hasFullJd);
+            return parseResponse(response, jobTitle, jobDescription, hasFullJd);
         } catch (Exception e) {
             log.warn("[JobAnalysis] AI extraction failed: {} — using deterministic profile extraction", e.getMessage());
             return defaultProfile(jobTitle, jobDescription);
         }
     }
 
-    private JobAnalysisResult parseResponse(String response, String jobTitle, boolean hasFullJd) {
+    private JobAnalysisResult parseResponse(String response, String jobTitle, String jobDescription, boolean hasFullJd) {
         String json = extractJson(response);
         try {
             JobAnalysisResult result = objectMapper.readValue(json, JobAnalysisResult.class);
+        if (result.requiredYearsOfExperience() <= 0 && jobDescription != null && !jobDescription.isBlank()) {
+                int explicit = ResumeAnalysisService.extractExplicitYears(jobDescription);
+                if (explicit > 0) {
+                    result = new JobAnalysisResult(
+                            result.jobTitle(), result.seniority(), explicit, result.sourceType(),
+                            result.mandatorySkills(), result.preferredSkills(),
+                            result.mandatoryLanguages(), result.preferredLanguages(),
+                            result.mandatoryFrameworks(), result.preferredFrameworks(),
+                            result.mandatoryDatabases(), result.cloudPlatforms(), result.devopsTools(),
+                            result.responsibilities(), result.educationRequirements(),
+                            result.certifications(), result.domain(), result.summary()
+                    );
+                }
+            }
             log.info("[JobAnalysis] Parsed job profile: {} mandatory skills, {} preferred",
                     result.allMandatorySkills().size(), result.allPreferredSkills().size());
             return result;
         } catch (JsonProcessingException e) {
             log.warn("[JobAnalysis] JSON parse failed: {}", e.getMessage());
-            return defaultProfile(jobTitle);
+            return defaultProfile(jobTitle, jobDescription);
         }
     }
 

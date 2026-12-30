@@ -54,11 +54,69 @@ public class ResumeAnalysisService {
         // Extract JSON from response (LLM sometimes adds markdown code blocks)
         String json = extractJson(response);
         try {
-            return objectMapper.readValue(json, ResumeAnalysisResult.class);
+            ResumeAnalysisResult parsed = objectMapper.readValue(json, ResumeAnalysisResult.class);
+            return enrichFromExplicitText(parsed, resumeText);
         } catch (JsonProcessingException e) {
             log.warn("[ResumeAnalysis] JSON parse failed: {} — falling back to basic extraction", e.getMessage());
             return basicExtraction(resumeText);
         }
+    }
+
+    /**
+     * Prevents common LLM omissions on concise resumes:
+     * 1. Recover explicitly stated "X years experience" when LLM returns 0 due to missing date ranges.
+     * 2. Recover bulleted responsibilities when LLM leaves experience[] empty due to missing company names.
+     */
+    static ResumeAnalysisResult enrichFromExplicitText(ResumeAnalysisResult r, String resumeText) {
+        if (resumeText == null || resumeText.isBlank()) return r;
+
+        int years = r.estimatedYearsOfExperience();
+        if (years <= 0) {
+            years = extractExplicitYears(resumeText);
+        }
+
+        List<ResumeAnalysisResult.WorkExperience> experience = r.experience();
+        if (experience == null || experience.isEmpty()) {
+            List<String> bullets = new java.util.ArrayList<>();
+            for (String line : resumeText.split("\\r?\\n")) {
+                String trimmed = line.strip();
+                if (trimmed.startsWith("-") || trimmed.startsWith("*") || trimmed.startsWith("•")) {
+                    String clean = trimmed.replaceFirst("^[-*•]\\s*", "");
+                    if (!clean.isEmpty()) bullets.add(clean);
+                }
+            }
+            if (!bullets.isEmpty()) {
+                experience = List.of(new ResumeAnalysisResult.WorkExperience(
+                        "Not specified", "Experience", "", bullets));
+            }
+        }
+
+        if (years == r.estimatedYearsOfExperience() && experience == r.experience()) {
+            return r;
+        }
+        return new ResumeAnalysisResult(
+                r.name(), r.summary(), r.email(), r.phone(), r.location(),
+                r.education(), experience, r.projects(),
+                r.skills(), r.programmingLanguages(), r.frameworks(), r.databases(),
+                r.cloudPlatforms(), r.devopsTools(), r.certifications(), r.achievements(),
+                years
+        );
+    }
+
+    static int extractExplicitYears(String text) {
+        java.util.regex.Matcher m1 = java.util.regex.Pattern
+                .compile("(?i)(?:experience[:\\s]+)(\\d+(?:\\.\\d+)?)\\+?\\s*years?")
+                .matcher(text);
+        if (m1.find()) {
+            try { return (int) Math.round(Double.parseDouble(m1.group(1))); } catch (Exception ignored) {}
+        }
+        java.util.regex.Matcher m2 = java.util.regex.Pattern
+                .compile("(?i)(\\d+(?:\\.\\d+)?)\\+?\\s*(?:years?|yrs?)\\s+(?:of\\s+)?(?:work\\s+|hands-on\\s+|professional\\s+)?experience")
+                .matcher(text);
+        if (m2.find()) {
+            try { return (int) Math.round(Double.parseDouble(m2.group(1))); } catch (Exception ignored) {}
+        }
+        return 0;
     }
 
     private String extractJson(String text) {
@@ -86,7 +144,8 @@ public class ResumeAnalysisService {
                 - Do NOT fabricate, invent, or assume any information.
                 - Do NOT infer skills that are not mentioned.
                 - If a field has no data, use an empty list [] or null.
-                - For estimatedYearsOfExperience: calculate from work experience dates. Default 0 if unclear.
+                - For estimatedYearsOfExperience: use explicitly stated total years of experience if present (e.g. "3 years experience" -> 3), otherwise calculate from work experience dates. Default 0 only if neither is present.
+                - If standalone "Responsibilities" / bulleted work items appear without a company name or dates, include them as an experience entry with company="Not specified" so demonstrated skills are preserved.
                 - Return ONLY valid JSON. No markdown, no explanation, no code blocks.
                 
                 Return a JSON object with EXACTLY this structure:
