@@ -51,9 +51,15 @@ public class ScoringService {
         double preferredRate = preferred.isEmpty() ? 100
                 : matchedPreferred.size() * 100.0 / preferred.size();
 
-        double technicalMatch = mandatory.isEmpty()
-                ? preferredRate
-                : mandatoryRate * 0.75 + preferredRate * 0.25;
+        double technicalMatch;
+        if (mandatory.isEmpty()) {
+            technicalMatch = preferredRate;
+        } else if (preferred.isEmpty()) {
+            // Do not award free 25% credit when the JD lists no preferred skills
+            technicalMatch = mandatoryRate;
+        } else {
+            technicalMatch = mandatoryRate * 0.75 + preferredRate * 0.25;
+        }
 
         double responsibilityMatch = keywordMatch(jd.responsibilities(), c.responsibilities());
         double relevant = ratio(c.relevantYearsExperience(), jd.requiredYearsOfExperience());

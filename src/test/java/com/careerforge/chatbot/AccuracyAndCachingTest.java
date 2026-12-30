@@ -232,4 +232,54 @@ class AccuracyAndCachingTest {
             throw new RuntimeException(e);
         }
     }
+
+    @Test
+    void ambiguousJdResumeFilenameDecidedByContentNotBlindJdMatch() {
+        SkillNormalizer atsNorm = new SkillNormalizer();
+        TelegramAtsCoordinatorService coordinator = new TelegramAtsCoordinatorService(
+                new JdAnalyzer(null, new com.fasterxml.jackson.databind.ObjectMapper()),
+                new com.example.ats.service.ResumeAnalyzer(null, new com.fasterxml.jackson.databind.ObjectMapper()),
+                new ScoringService(atsNorm, 25, 20, 15, 10, 10, 5, 5, 5, 5),
+                new CertificationService(atsNorm),
+                null, null, null, null, null, null, null
+        );
+        String resumeText = "Rohan Desai\nrohan@example.com\nEducation: B.E. Mechanical Engineering\nSkills Summary: AutoCAD, SolidWorks\nProjects: Gear Box";
+        String reply = coordinator.handleDocumentUpload("ambig-1", resumeText, "JD2_Resume3_L_RohanDesai.docx", null);
+        assertTrue(reply.contains("RESUME LOADED SUCCESSFULLY"), "Expected Resume classification, got: " + reply);
+    }
+
+    @Test
+    void scoringServiceGivesZeroTechScoreWhenZeroMandatoryMatchedAndNoPreferred() {
+        SkillNormalizer norm = new SkillNormalizer();
+        ScoringService scoring = new ScoringService(norm, 25, 20, 15, 10, 10, 5, 5, 5, 5);
+        JobDescriptionProfile jd = new JobDescriptionProfile(
+                "Mechanical Design Engineer", 2,
+                List.of("GD&T", "3D Modeling"), List.of(),
+                List.of(), List.of(), List.of(), List.of(), List.of()
+        );
+        CandidateProfile c = new CandidateProfile(
+                "Software Dev", 2, 2,
+                List.of("Java", "Spring Boot"), List.of(), List.of(), List.of(), List.of(), List.of()
+        );
+        CandidateScore score = scoring.score(jd, c);
+        assertEquals(0.0, score.breakdown().technicalSkills());
+    }
+
+    @Test
+    void certificationServiceRecommendsCadCertsForMechanicalRole() {
+        SkillNormalizer norm = new SkillNormalizer();
+        CertificationService certService = new CertificationService(norm);
+        JobDescriptionProfile mechJd = new JobDescriptionProfile(
+                "Mechanical Design Engineer", 2,
+                List.of("3D Modeling", "GD&T", "BOM Creation"), List.of(),
+                List.of(), List.of(), List.of(), List.of(), List.of()
+        );
+        CandidateProfile c = new CandidateProfile(
+                "Candidate", 1, 1, List.of(), List.of(), List.of(), List.of(), List.of(), List.of()
+        );
+        List<CertificationRecommendation> recs = certService.recommend(mechJd, c);
+        assertEquals(3, recs.size());
+        assertTrue(recs.stream().noneMatch(r -> r.certification().contains("AWS") || r.certification().contains("Prometheus")));
+        assertTrue(recs.stream().anyMatch(r -> r.certification().contains("SolidWorks") || r.certification().contains("AutoCAD")));
+    }
 }

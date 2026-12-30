@@ -347,12 +347,30 @@ public class TelegramAtsCoordinatorService {
         String lowerCaption = caption != null ? caption.toLowerCase().trim() : "";
         String lowerFileName = fileName != null ? fileName.toLowerCase().trim() : "";
 
-        boolean isJdUpload = session.mode == InputMode.AWAITING_JD
+        boolean isJdUpload;
+        if (session.mode == InputMode.AWAITING_JD
                 || lowerCaption.startsWith("/jd")
-                || lowerCaption.contains("job description")
-                || lowerFileName.contains("jd")
-                || lowerFileName.contains("job_description")
-                || lowerFileName.contains("job-description");
+                || lowerCaption.contains("job description")) {
+            isJdUpload = true;
+        } else if (session.mode == InputMode.AWAITING_RESUME
+                || lowerCaption.startsWith("/resume")
+                || lowerCaption.contains("my resume")) {
+            isJdUpload = false;
+        } else {
+            boolean fileLooksLikeResume = lowerFileName.matches(".*(^|[^a-z])(resume|cv|biodata)([^a-z]|$).*");
+            boolean fileLooksLikeJd = lowerFileName.matches(".*(^|[^a-z])(jd|job[-_ ]?description|job[-_ ]?desc)([^a-z]|$).*");
+
+            if (fileLooksLikeResume && !fileLooksLikeJd) {
+                isJdUpload = false;
+            } else if (fileLooksLikeJd && !fileLooksLikeResume) {
+                isJdUpload = true;
+            } else if (fileLooksLikeResume && fileLooksLikeJd) {
+                // Ambiguous filenames like "JD2_Resume3_L_RohanDesai.docx" — decide by document content
+                isJdUpload = looksLikeJobDescription(extractedText);
+            } else {
+                isJdUpload = looksLikeJobDescription(extractedText);
+            }
+        }
 
         if (isJdUpload) {
             session.jdText = extractedText;
@@ -845,18 +863,22 @@ public class TelegramAtsCoordinatorService {
         return false;
     }
 
-    private static boolean looksLikeJobDescription(String text) {
+    static boolean looksLikeJobDescription(String text) {
+        if (text == null || text.isBlank()) return false;
         String lower = text.toLowerCase();
         int jdSignals = 0;
         if (lower.contains("mandatory") || lower.contains("must have")) jdSignals += 2;
         if (lower.contains("preferred") || lower.contains("nice to have")) jdSignals += 2;
         if (lower.contains("job description") || lower.contains("job title")) jdSignals += 2;
-        if (lower.contains("requirements:") || lower.contains("we are looking for")) jdSignals += 1;
+        if (lower.contains("requirements:") || lower.contains("we are looking for") || lower.contains("key responsibilities")) jdSignals += 2;
+        if (lower.contains("about the role") || lower.contains("qualifications:")) jdSignals += 1;
 
         int resumeSignals = 0;
-        if (lower.contains("education:") || lower.contains("b.tech") || lower.contains("gpa")) resumeSignals += 2;
+        if (lower.contains("education:") || lower.contains("b.tech") || lower.contains("b.e.") || lower.contains("gpa") || lower.contains("cgpa")) resumeSignals += 2;
         if (lower.contains("projects:") || lower.contains("github.com") || lower.contains("linkedin.com")) resumeSignals += 2;
-        if (lower.contains("certifications:") || lower.contains("achievements:")) resumeSignals += 1;
+        if (lower.contains("certifications:") || lower.contains("achievements:") || lower.contains("career objective") || lower.contains("declaration")) resumeSignals += 2;
+        if (lower.contains("skills summary") || lower.contains("technical skills:") || lower.contains("work experience:")) resumeSignals += 1;
+        if (lower.matches("(?s).*[a-z0-9._%+\\-]+@[a-z0-9.\\-]+\\.[a-z]{2,}.*")) resumeSignals += 1;
 
         return jdSignals > resumeSignals;
     }

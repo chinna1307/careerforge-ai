@@ -137,6 +137,33 @@ public class CertificationService {
                     "Relevant to Python and data-focused roles."));
         }
 
+        // Mechanical / CAD / Manufacturing engineering roles
+        boolean isMechanicalRole = fullJdLower.contains("mechanical")
+                || fullJdLower.contains("cad")
+                || fullJdLower.contains("solidworks")
+                || fullJdLower.contains("autocad")
+                || fullJdLower.contains("gd&t")
+                || fullJdLower.contains("3d modeling")
+                || fullJdLower.contains("manufacturing")
+                || fullJdLower.contains("drafting");
+        if (isMechanicalRole) {
+            addIfAbsent(result, new CertificationRecommendation(
+                    "Certified SolidWorks Associate (CSWA)",
+                    "Validates 3D CAD modeling, assembly design, and drafting fundamentals.",
+                    "3D Modeling / CAD",
+                    "Directly aligned with mechanical design roles."));
+            addIfAbsent(result, new CertificationRecommendation(
+                    "Autodesk Certified Professional: AutoCAD",
+                    "Demonstrates manufacturing drawing preparation and component drafting mastery.",
+                    "Drafting / CAD",
+                    "Industry-recognized credential for design engineers."));
+            addIfAbsent(result, new CertificationRecommendation(
+                    "ASME GD&T Technologist (Y14.5)",
+                    "Verifies geometric dimensioning, tolerancing, and fit analysis skills.",
+                    "GD&T / Tolerance Analysis",
+                    "Directly targets core mechanical design requirements."));
+        }
+
         // General role-aware fallbacks so exactly 3 recommendations are always returned
         boolean isJavaRole = JdAnalyzer.containsTerm(fullJdLower, "java")
                 || fullJdLower.contains("spring")
@@ -152,6 +179,25 @@ public class CertificationService {
                     "Strengthens Spring Boot, Spring Security, and microservice fundamentals.",
                     "Spring Boot",
                     "Directly relevant to Java backend roles."));
+        }
+
+        boolean isNonItRole = isMechanicalRole
+                || fullJdLower.contains("civil")
+                || fullJdLower.contains("electrical")
+                || fullJdLower.contains("finance")
+                || fullJdLower.contains("marketing")
+                || fullJdLower.contains("hr ");
+        if (isNonItRole) {
+            addIfAbsent(result, new CertificationRecommendation(
+                    "Lean Six Sigma Green Belt",
+                    "Strengthens process quality, root-cause analysis, and continuous improvement skills.",
+                    "Quality / Process",
+                    "Broadly valued across engineering and operations roles."));
+            addIfAbsent(result, new CertificationRecommendation(
+                    "Project Management Professional (PMP) / CAPM",
+                    "Builds structured planning, scheduling, and cross-functional delivery credibility.",
+                    "Project Management",
+                    "Useful for advancing in engineering and business roles."));
         }
 
         addIfAbsent(result, new CertificationRecommendation(
